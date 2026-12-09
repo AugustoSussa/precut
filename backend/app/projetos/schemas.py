@@ -1,9 +1,15 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+from typing import Annotated
+
+Titulo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+class ProjetoEditar(BaseModel):
+    titulo: Titulo
 
 
 class ProjetoCriar(BaseModel):
-    titulo: str
+    titulo: Titulo
     descricao: str | None = None
 
 
