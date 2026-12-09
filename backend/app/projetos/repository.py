@@ -2,10 +2,12 @@ from sqlalchemy.orm import Session
 from .models import Projeto
 
 
-def listar(db: Session, dono_id: int) -> list[Projeto]:
+def listar(db: Session, dono_id: int, titulo: str | None = None) -> list[Projeto]:
+    consulta = db.query(Projeto).filter(Projeto.dono_id == dono_id)
+    if titulo and titulo.strip():
+        consulta = consulta.filter(Projeto.titulo.icontains(titulo.strip(), autoescape=True))
     return (
-        db.query(Projeto)
-        .filter(Projeto.dono_id == dono_id)
+        consulta
         .order_by(Projeto.created_at.desc())
         .all()
     )
