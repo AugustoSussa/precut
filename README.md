@@ -1,12 +1,87 @@
-# Précut V6 — protótipo acadêmico
+# Precut
 
-Aplicação web de apoio à pré e pós-produção audiovisual. **Frontend:** Next.js 15/React/TypeScript; **backend:** FastAPI/SQLAlchemy/SQLite; **transcrição:** Whisper local; **análise e chat:** API OpenAI. O Research/Instagram é experimental, sem comprovação automática de tendências.
+Plataforma web de apoio à pré-produção e pós-produção de vídeos online, desenvolvida como Trabalho de Conclusão de Curso de Tecnologia em Análise e Desenvolvimento de Sistemas do Instituto Federal de Goiás (IFG), Câmpus Jataí.
 
-## Iniciar no Windows / PowerShell
+**Autor:** Pedro Augusto Sussa Bastos  
+**Orientador:** Flávio de Assis Vilela  
+**Ano:** 2026
 
-Use Python 3.11 ou 3.12, Node.js 20+ e FFmpeg/ffprobe instalados e disponíveis no `PATH`.
+## Acesso ao sistema
 
-**Backend** (primeiro terminal, dentro de `precut-main`):
+- [Aplicação web](https://precut-1.onrender.com/)
+- [API REST](https://precut-smdx.onrender.com)
+- [Documentação Swagger](https://precut-smdx.onrender.com/docs)
+- [Verificação de saúde da API](https://precut-smdx.onrender.com/health)
+- [Código da versão publicada](https://github.com/AugustoSussa/precut/tree/deploy/v6.1)
+- [Documentação de implantação](DEPLOY_RENDER_V6_1.md)
+
+Os serviços estão sujeitos à disponibilidade da infraestrutura Render.
+
+## Objetivo
+
+Integrar o gerenciamento de projetos, a edição audiovisual, a transcrição automática e a análise de conteúdo por inteligência artificial em um único ambiente, auxiliando profissionais e criadores de conteúdo na preparação de vídeos para plataformas digitais.
+
+## Funcionalidades
+
+- Cadastro, autenticação e gerenciamento de sessão.
+- Criação, listagem, consulta e exclusão de projetos vinculados ao usuário.
+- Importação de vídeos e áudio MP3.
+- Editor de vídeo com timeline interativa e exportação de segmentos em MP4.
+- Transcrição automática com marcações temporais e importação/exportação de legendas SRT.
+- Identificação de temas centrais, geração de headline, hook, Big Idea, descrição e sugestões de cortes.
+- Assistente conversacional contextualizado e revisão dos textos gerados, com persistência das alterações aprovadas.
+- Exportação de relatório textual TXT.
+- Pesquisa experimental de referências relacionadas ao conteúdo analisado.
+
+O fluxo principal consiste em criar um projeto, importar mídia ou SRT, processar a transcrição, analisar o conteúdo, revisar as sugestões e exportar os materiais selecionados. Projetos contendo apenas áudio ou SRT não oferecem exportação de vídeo sem mídia audiovisual.
+
+## Arquitetura e tecnologias
+
+A aplicação segue uma arquitetura cliente-servidor, com comunicação por API REST e separação entre apresentação, aplicação e persistência.
+
+| Componente | Tecnologia |
+|---|---|
+| Frontend | Next.js 15, React 19, TypeScript e Tailwind CSS |
+| Backend | Python, FastAPI e Pydantic |
+| Persistência | SQLAlchemy, SQLite (local) e PostgreSQL (nuvem), psycopg |
+| Processamento audiovisual | FFmpeg e ffprobe |
+| Transcrição na versão publicada | OpenAI Whisper (whisper-1) |
+| Análise textual e assistente | API OpenAI, GPT-4o-mini por padrão |
+| Pesquisa experimental | API OpenAI, GPT-4o por padrão |
+| Implantação | Render e Docker |
+| Testes | pytest, FastAPI TestClient, Vitest e Testing Library |
+
+```mermaid
+flowchart TD
+    U[Usuário] --> F[Frontend Next.js]
+    F -->|HTTPS / REST| B[Backend FastAPI]
+    B --> D[(SQLite ou PostgreSQL)]
+    B --> M[FFmpeg / arquivos de mídia]
+    B --> A[API OpenAI]
+```
+
+Nas etapas iniciais do desenvolvimento foram utilizados Whisper local e Llama 3 via Ollama. A versão publicada V6.1 utiliza serviços externos de IA para reduzir os requisitos computacionais da hospedagem.
+
+### Organização do repositório
+
+- [frontend/](frontend/): interface web, componentes e integração com a API.
+- [backend/app/](backend/app/): módulos de usuários, projetos, vídeos e inteligência artificial.
+- [backend/tests/](backend/tests/): testes automatizados do backend.
+- [.github/workflows/testes.yml](.github/workflows/testes.yml): integração contínua.
+- [DEPLOY_RENDER_V6_1.md](DEPLOY_RENDER_V6_1.md): configuração dos serviços e banco de dados.
+
+Nos módulos de usuários e projetos, os controllers recebem requisições, os services organizam regras de negócio e os repositories realizam operações de persistência. Os módulos de processamento audiovisual e IA também possuem serviços especializados; algumas operações de orquestração e persistência ainda estão concentradas nos controllers.
+
+## Instalação local
+
+Pré-requisitos: Git, Python 3.11 ou 3.12, Node.js 20+, FFmpeg e ffprobe disponíveis no PATH e uma chave da API OpenAI para os recursos de IA da V6.1.
+
+```bash
+git clone --branch deploy/v6.1 https://github.com/AugustoSussa/precut.git
+cd precut
+```
+
+### Backend (Windows / PowerShell)
 
 ```powershell
 cd backend
@@ -16,86 +91,111 @@ Copy-Item .env.example .env
 .\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-No novo `backend/.env`, substitua `SECRET_KEY` pelo segredo aleatório acima e insira sua `OPENAI_API_KEY` (não inclua comandos no valor). Em seguida:
+Edite o arquivo backend/.env com o segredo gerado e a chave OpenAI. Configure OPENAI_TRANSCRIPTION_MODEL=whisper-1 para a versão V6.1. Preserve DATABASE_URL=sqlite:///./precut.db para execução local.
 
 ```powershell
 .\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend** (outro terminal, dentro de `precut-main`):
+### Frontend (segundo terminal)
 
-```powershell
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Acesse `http://localhost:3000`. Swagger: `http://localhost:8000/docs`.
+- Aplicação: http://localhost:3000
+- Swagger: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
 
-### Atualização de V5 para V6 sem perder dados
+### Variáveis de ambiente
 
-1. Faça backup integral da V5, principalmente `backend/.env`, `backend/precut.db` e `backend/uploads/`.
-2. Extraia a V6 em **outra pasta**. Não copie `venv` nem `node_modules` antigos.
-3. Copie os três itens anteriores para `precut-main/backend/` da V6.
-4. Crie o ambiente Python e execute os comandos de instalação acima **sem sobrescrever seu `.env` copiado**. Reinicie frontend e backend. O SQLite recebe colunas novas automaticamente, sem remover os registros anteriores.
-5. Se gerar uma `SECRET_KEY` nova, os tokens de login antigos deixam de funcionar; faça login novamente.
+| Variável | Finalidade |
+|---|---|
+| SECRET_KEY | Segredo de autenticação |
+| DATABASE_URL | Conexão com o banco |
+| OPENAI_API_KEY | Credencial privada da API |
+| OPENAI_MODEL | Modelo de análise textual |
+| OPENAI_SEARCH_MODEL | Modelo de pesquisa |
+| OPENAI_TRANSCRIPTION_MODEL | Modelo de transcrição |
+| MAX_UPLOAD_MB | Limite de upload |
+| PRECUT_UPLOAD_DIR | Diretório de mídia |
+| FRONTEND_ORIGINS | Origens permitidas pelo CORS |
+| NEXT_PUBLIC_API_URL | Endereço público da API, configurado no frontend |
 
-O ZIP não contém chave privada, banco de dados de usuário ou uploads.
+Consulte [backend/.env.example](backend/.env.example) e [backend/.env.deploy.example](backend/.env.deploy.example). Credenciais reais devem permanecer fora do Git e do frontend.
 
-## V6: requisitos adicionados
+## API e evidências para avaliação
 
-- **RF02:** upload de arquivos MP3 e transcrição local. MP3 não oferece edição de vídeo nem exportação de corte MP4.
-- **RF03:** baixar SRT com os timestamps da transcrição.
-- **RF04:** importar SRT UTF-8 (até 2 MB, até 10 mil segmentos). Ao importar, a análise anterior fica pendente; execute “Analisar com IA” novamente. Se houver vídeo, a legenda importada será usada na próxima análise.
-- **RF09:** IA devolve temas centrais estruturados; são mostrados em chips na visão geral.
-- **RF16:** revisar textos no painel e aprovar explicitamente uma resposta do chat para substituir headline, hook, Big Idea ou descrição, com persistência no banco.
-- **RF17:** exportar relatório TXT com textos, transcrição e cortes.
-- **RNF09 (protótipo):** aceite obrigatório e registrado no cadastro, com aviso de privacidade acessível em `/privacidade`. Não equivale a uma auditoria jurídica completa de LGPD.
+| Critério | Implementação / evidência |
+|---|---|
+| Autenticação | [Controller de usuários](backend/app/usuarios/controller.py): cadastro, login, token e identificação da sessão. |
+| CRUD | [Controller de projetos](backend/app/projetos/controller.py): POST e GET /projetos/, GET e DELETE /projetos/{id}/. [Repository](backend/app/projetos/repository.py) possui atualização de dados utilizada pelo processamento. Não há rota específica de edição do título nesse controller. |
+| Relacionamento | [Repository de projetos](backend/app/projetos/repository.py) filtra listagens por dono_id; o controller utiliza o usuário autenticado e o service verifica permissões. |
+| Validação | Schemas Pydantic, validação de cadastro e aceite obrigatório de privacidade; testes de validação da interface. |
+| Busca | Pesquisa experimental de referências no módulo de IA. Não equivale a busca de projetos por título via API, que não está implementada no controller de projetos consultado. |
+| Feedback | Estados da lista de projetos, mensagens de erro de login e estados de processamento. |
+| Camadas | Módulos de usuários e projetos com controller, service e repository; separação parcial nos módulos de IA e mídia. |
+| Testes | Suítes backend/frontend e workflow de integração contínua descritos abaixo. |
+| Nuvem | Frontend e API no Render, PostgreSQL e Docker; endereços na seção de acesso. |
+| Histórico Git | [Histórico de commits da versão publicada](https://github.com/AugustoSussa/precut/commits/deploy/v6.1/). |
 
-Abra **Análise IA** para importar SRT, baixar SRT ou exportar TXT. O botão de analisar aparece inclusive em projetos que contêm apenas SRT.
+## Testes automatizados
 
-## Escopo e limites — importantes para o TCC
+### Backend
 
-- Novos testes automatizados: `cd backend; .\venv\Scripts\python.exe -m pytest -q tests` (caso instale `pytest`).
-- O processamento de MP3/Whisper e a API OpenAI exigem validação com arquivos e credenciais reais no computador de entrega.
-- Os requisitos quantitativos RNF01 (10 mil palavras/30s), RNF02 (10 usuários), RNF06 (headline/5min), RNF07 (usabilidade), RNF10 (conformidade LGPD) e RNF12 (95% disponibilidade) **não devem ser declarados aprovados sem medição específica**.
-- A exclusão de projetos não garante exclusão física de todos os arquivos da pasta de uploads; o operador precisa tratá-los manualmente. Não use dados sensíveis sem autorização e avaliação institucional.
-- Sem Remotion automático ou integração Apify. Essas funcionalidades são trabalhos futuros.
-
-## Publicação na nuvem — V6.1
-
-Consulte **[DEPLOY_RENDER_V6_1.md](DEPLOY_RENDER_V6_1.md)** para o roteiro de publicação no Render. O frontend desta versão utiliza Next.js e o backend FastAPI, portanto não use os comandos Flutter/Poetry do tutorial de Web 3.
-
-
-## Testes automatizados — Precut (Next.js + FastAPI)
-
-O projeto **não usa Flutter nem Poetry**. Os testes são independentes do Render e não exigem API OpenAI, navegador gráfico ou banco de produção.
-
-### Backend (Python 3.11+)
-
-No diretório `backend/`, instale as dependências de desenvolvimento e execute:
+No ambiente Python do backend:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q tests
 ```
 
-O `conftest.py` cria um banco SQLite temporário e isolado para cada teste; os dados são limpos após cada caso. Os cenários HTTP com FastAPI `TestClient` cobrem cadastro, aceite de privacidade, autenticação, criação, consulta, exclusão e isolamento entre proprietários de projetos. Há também testes unitários de SRT, cortes e referências.
+A suíte utiliza SQLite temporário e FastAPI TestClient. Abrange cadastro, aceite de privacidade, autenticação, criação, consulta, exclusão e isolamento entre proprietários de projetos, além de testes unitários de SRT, cortes e referências.
 
-### Frontend (Next.js 15 e React 19)
-
-No diretório `frontend/`, instale as dependências do aplicativo, depois as ferramentas temporárias de desenvolvimento e execute:
+### Frontend
 
 ```bash
+cd frontend
 npm ci
 npm install --no-save --package-lock=false vitest@3.2.4 jsdom@26.1.0 @testing-library/react@16.3.0
 npx vitest run
 npm run build
 ```
 
-Os testes de componentes cobrem validações no cadastro, erros de login e estados da lista de projetos (com conteúdo, vazia, erro e ausência de sessão). A API é simulada para os testes de interface. As ferramentas de teste são instaladas sem modificar `package.json` ou `package-lock.json`, preservando a instalação e o build da versão atualmente hospedada.
+Os testes de componentes utilizam API simulada e cobrem validações de cadastro, erros de login e estados da listagem de projetos. O workflow [testes.yml](.github/workflows/testes.yml) executa as suítes e o build da aplicação. Consulte os [resultados do GitHub Actions](https://github.com/AugustoSussa/precut/actions) para verificar a execução correspondente ao commit avaliado.
 
-### Integração contínua e implantação
+## Avaliação acadêmica
 
-O workflow `.github/workflows/testes.yml` valida as suítes Python e React, além do build Next.js, quando a branch `deploy/v6.1` é atualizada ou em solicitações de integração. **Os testes não são executados dentro do serviço Render** e não são necessários para atender solicitações de usuários. O Render continua implantando o código da branch configurada no painel após o push; conferir o resultado dos checks e do deploy antes de considerar a versão validada.
+A pesquisa adotou abordagem aplicada, exploratória e predominantemente qualitativa, com levantamento bibliográfico, definição de requisitos, desenvolvimento incremental e testes funcionais.
 
+A monografia descreve testes locais, testes funcionais da versão web, validação da exportação de cortes e avaliação qualitativa em ambiente profissional. Esses procedimentos complementam os testes automatizados, sem constituir uma certificação de desempenho, escalabilidade ou disponibilidade.
+
+## Implantação
+
+A versão V6.1 utiliza dois serviços web Docker no Render (frontend e backend) e um banco PostgreSQL. O frontend recebe NEXT_PUBLIC_API_URL durante o build; o backend recebe as credenciais e configurações por variáveis de ambiente.
+
+Consulte o [guia de implantação](DEPLOY_RENDER_V6_1.md) para reproduzir a configuração. O PostgreSQL mantém dados e metadados dos projetos, enquanto os arquivos audiovisuais dependem do armazenamento do serviço de backend.
+
+## Limitações e trabalhos futuros
+
+- Armazenamento de mídia efêmero na configuração sem disco persistente.
+- Limitações de CPU, memória e duração de processamento, especialmente na exportação de vídeos longos.
+- Resultados de transcrição e análise por IA sujeitos a erros e revisão humana.
+- Pesquisa de referências experimental, sem comprovação automática de tendências.
+- Aprimoramento da timeline, miniaturas, múltiplas trilhas e armazenamento persistente de mídia.
+- Migrações de banco versionadas, fortalecimento da segurança e avaliação de desempenho e escalabilidade.
+- Revisão do serviço de transcrição diante de mudanças na disponibilidade dos modelos externos.
+
+## Privacidade e uso responsável
+
+O Precut é um protótipo acadêmico. A versão online envia áudio e conteúdo textual aos serviços externos de IA necessários ao processamento. O cadastro registra o aceite do aviso de privacidade, disponível em /privacidade. A exclusão de um projeto não garante a remoção física de todos os arquivos de mídia.
+
+Utilize somente materiais para os quais possua autorização. A aplicação não possui certificação de conformidade integral com a LGPD.
+
+## Documentação acadêmica
+
+BASTOS, Pedro Augusto Sussa. *Precut: plataforma de apoio à pré-produção e pós-produção de vídeos online*. Trabalho de Conclusão de Curso, Instituto Federal de Goiás, Câmpus Jataí, 2026. Orientação: Flávio de Assis Vilela.
+
+A monografia apresenta a fundamentação teórica, os requisitos funcionais e não funcionais, os diagramas, a metodologia, a descrição da solução, os testes e as conclusões do trabalho.
