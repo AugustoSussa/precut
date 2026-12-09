@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FilmIcon, Plus, Clock, LogOut, Trash2, RefreshCw, CloudOff } from 'lucide-react'
+import { FilmIcon, Plus, Clock, LogOut, Trash2, RefreshCw, CloudOff, Pencil, Search } from 'lucide-react'
 import { removerToken, type ProjetoListagem } from '@/lib/api'
 import * as ProjetoService from '@/lib/services/projeto_service'
 import { ErroDeProjeto } from '@/lib/services/projeto_service'
@@ -27,6 +27,11 @@ export default function ProjetosPage() {
   const [titulo, setTitulo] = useState('')
   const [modalAberto, setModalAberto] = useState(false)
 
+  const [busca, setBusca] = useState('')
+  const [filtro, setFiltro] = useState('')
+  const [editando, setEditando] = useState<number | null>(null)
+  const [aviso, setAviso] = useState('')
+
   useEffect(() => {
     const token = localStorage.getItem('precut_token')
     if (!token) {
@@ -37,10 +42,10 @@ export default function ProjetosPage() {
   }, [])
 
   // Pede a lista ao service. O service traduz qualquer falha em ErroDeProjeto.
-  async function carregar() {
+  async function carregar(termo = filtro) {
     setEstado({ tipo: 'carregando' })
     try {
-      const data = await ProjetoService.listar()
+      const data = await (termo ? ProjetoService.listar(termo) : ProjetoService.listar())
       setEstado(data.length === 0 ? { tipo: 'vazia' } : { tipo: 'lista', projetos: data })
     } catch (e: any) {
       if (e instanceof ErroDeProjeto && e.message.includes('Sessão')) {
@@ -55,8 +60,18 @@ export default function ProjetosPage() {
     e.preventDefault()
     setCriando(true)
     try {
-      const p = await ProjetoService.criar(titulo)
-      router.push(`/projetos/${p.id}`)
+      if (editando !== null) {
+        await ProjetoService.editar(editando, titulo)
+        setModalAberto(false)
+        setEditando(null)
+        setTitulo('')
+        setAviso('Projeto atualizado com sucesso.')
+        await carregar()
+        setCriando(false)
+      } else {
+        const p = await ProjetoService.criar(titulo)
+        router.push(`/projetos/${p.id}`)
+      }
     } catch (err: any) {
       alert(err.message)
       setCriando(false)
@@ -105,7 +120,7 @@ export default function ProjetosPage() {
           <h2 className="text-lg font-medium text-white mb-1">Não consegui carregar os projetos</h2>
           <p className="text-sm text-red-400 mb-5 max-w-sm">{estado.mensagem}</p>
           <button
-            onClick={carregar}
+            onClick={() => carregar()}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] rounded-lg text-sm font-semibold text-white transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
@@ -122,12 +137,12 @@ export default function ProjetosPage() {
           <div className="w-12 h-12 rounded-full bg-[#1A1A24] flex items-center justify-center mb-4">
             <FilmIcon className="w-6 h-6 text-[#6B6B80]" />
           </div>
-          <h2 className="text-lg font-medium text-white">Nenhum projeto ainda</h2>
+          <h2 className="text-lg font-medium text-white">{filtro ? 'Nenhum projeto encontrado' : 'Nenhum projeto ainda'}</h2>
           <p className="text-sm text-[#6B6B80] mt-1 max-w-xs">
-            Crie seu primeiro projeto para começar a editar com IA.
+            {filtro ? 'Tente outro título.' : 'Crie seu primeiro projeto para começar a editar com IA.'}
           </p>
           <button
-            onClick={() => setModalAberto(true)}
+            onClick={() => { setEditando(null); setTitulo(''); setModalAberto(true) }}
             className="mt-5 flex items-center gap-2 px-4 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] rounded-lg text-sm font-semibold text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -162,6 +177,9 @@ export default function ProjetosPage() {
                 <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_COLOR[p.status] ?? ''}`}>
                   {STATUS_LABEL[p.status] ?? p.status}
                 </span>
+                <button type="button" aria-label="Editar projeto" title="Editar projeto" onClick={e => { e.preventDefault(); e.stopPropagation(); setEditando(p.id); setTitulo(p.titulo); setModalAberto(true) }} className="p-1.5 rounded-md text-[#6B6B80] hover:text-white">
+                  <Pencil className="w-4 h-4" />
+                </button>
                 <button
                   onClick={e => handleApagar(p.id, e)}
                   className="p-1.5 rounded-md text-[#6B6B80] hover:text-red-400 hover:bg-red-400/10 transition-colors"
@@ -208,7 +226,7 @@ export default function ProjetosPage() {
             )}
           </div>
           <button
-            onClick={() => setModalAberto(true)}
+            onClick={() => { setEditando(null); setTitulo(''); setModalAberto(true) }}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] rounded-lg text-sm font-semibold text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -216,6 +234,12 @@ export default function ProjetosPage() {
           </button>
         </div>
 
+        <form className="flex gap-2 mb-5" onSubmit={e => { e.preventDefault(); const termo = busca.trim(); setFiltro(termo); carregar(termo) }}>
+          <input aria-label="Buscar projetos por título" placeholder="Buscar projetos..." value={busca} maxLength={200} onChange={e => setBusca(e.target.value)} className="flex-1 min-w-0 px-3 py-2 bg-[#1A1A24] border border-[#2A2A38] rounded-lg text-white" />
+          <button type="submit" disabled={estado.tipo === 'carregando'} className="px-3 py-2 bg-[#7C3AED] rounded-lg text-white flex items-center gap-2"><Search className="w-4 h-4" /> Buscar</button>
+          {filtro && <button type="button" disabled={estado.tipo === 'carregando'} onClick={() => { setBusca(''); setFiltro(''); carregar('') }} className="text-sm text-[#A78BFA]">Limpar</button>}
+        </form>
+        {aviso && <p role="status" className="text-sm text-green-400 mb-4">{aviso}</p>}
         {renderCorpo()}
       </main>
 
@@ -223,7 +247,7 @@ export default function ProjetosPage() {
       {modalAberto && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
           <div className="bg-[#1A1A24] border border-[#2A2A38] rounded-2xl p-6 w-full max-w-sm">
-            <h2 className="text-lg font-semibold text-white mb-4">Novo projeto</h2>
+            <h2 className="text-lg font-semibold text-white mb-4">{editando !== null ? 'Editar projeto' : 'Novo projeto'}</h2>
             <form onSubmit={handleCriar} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-[#E8E8F0] mb-1.5">Título</label>
@@ -233,6 +257,7 @@ export default function ProjetosPage() {
                   onChange={e => setTitulo(e.target.value)}
                   placeholder="Ex: Aula de investimentos"
                   required
+                  maxLength={200}
                   autoFocus
                   className="w-full px-3 py-2.5 bg-[#0F0F13] border border-[#2A2A38] rounded-lg text-sm text-white placeholder-[#6B6B80] focus:outline-none focus:border-[#7C3AED] transition-colors"
                 />
@@ -240,6 +265,7 @@ export default function ProjetosPage() {
               <div className="flex gap-3">
                 <button
                   type="button"
+                  disabled={criando}
                   onClick={() => setModalAberto(false)}
                   className="flex-1 py-2.5 border border-[#2A2A38] rounded-lg text-sm text-[#6B6B80] hover:text-white transition-colors"
                 >
@@ -250,7 +276,7 @@ export default function ProjetosPage() {
                   disabled={criando}
                   className="flex-1 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 rounded-lg text-sm font-semibold text-white transition-colors"
                 >
-                  {criando ? 'Criando...' : 'Criar'}
+                  {criando ? 'Salvando...' : editando !== null ? 'Salvar' : 'Criar'}
                 </button>
               </div>
             </form>
