@@ -93,8 +93,9 @@ export interface Projeto {
   created_at: string
 }
 
-export async function listarProjetos() {
-  return req<ProjetoListagem[]>('GET', '/projetos/')
+export async function listarProjetos(titulo?: string) {
+  const query = titulo?.trim() ? '?' + new URLSearchParams({ titulo: titulo.trim() }).toString() : ''
+  return req<ProjetoListagem[]>('GET', '/projetos/' + query)
 }
 
 export async function criarProjeto(titulo: string, descricao?: string) {
@@ -103,6 +104,10 @@ export async function criarProjeto(titulo: string, descricao?: string) {
 
 export async function getProjeto(id: number) {
   return req<Projeto>('GET', `/projetos/${id}/`)
+}
+
+export async function editarProjeto(id: number, titulo: string) {
+  return req<Projeto>('PATCH', `/projetos/${id}/`, { titulo })
 }
 
 export async function apagarProjeto(id: number) {
