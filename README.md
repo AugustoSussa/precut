@@ -24,7 +24,7 @@ Integrar o gerenciamento de projetos, a edição audiovisual, a transcrição au
 ## Funcionalidades
 
 - Cadastro, autenticação e gerenciamento de sessão.
-- Criação, listagem, consulta e exclusão de projetos vinculados ao usuário.
+- Criação, listagem, consulta, edição de título, busca e exclusão de projetos vinculados ao usuário.
 - Importação de vídeos e áudio MP3.
 - Editor de vídeo com timeline interativa e exportação de segmentos em MP4.
 - Transcrição automática com marcações temporais e importação/exportação de legendas SRT.
@@ -131,15 +131,19 @@ Consulte [backend/.env.example](backend/.env.example) e [backend/.env.deploy.exa
 | Critério | Implementação / evidência |
 |---|---|
 | Autenticação | [Controller de usuários](backend/app/usuarios/controller.py): cadastro, login, token e identificação da sessão. |
-| CRUD | [Controller de projetos](backend/app/projetos/controller.py): POST e GET /projetos/, GET e DELETE /projetos/{id}/. [Repository](backend/app/projetos/repository.py) possui atualização de dados utilizada pelo processamento. Não há rota específica de edição do título nesse controller. |
+| CRUD | [Controller de projetos](backend/app/projetos/controller.py): POST e GET /projetos/, GET e DELETE /projetos/{id}/. [Repository](backend/app/projetos/repository.py) possui atualização de dados utilizada pelo processamento. PATCH /projetos/{id}/ permite editar o título. |
 | Relacionamento | [Repository de projetos](backend/app/projetos/repository.py) filtra listagens por dono_id; o controller utiliza o usuário autenticado e o service verifica permissões. |
 | Validação | Schemas Pydantic, validação de cadastro e aceite obrigatório de privacidade; testes de validação da interface. |
-| Busca | Pesquisa experimental de referências no módulo de IA. Não equivale a busca de projetos por título via API, que não está implementada no controller de projetos consultado. |
+| Busca | Pesquisa experimental de referências no módulo de IA. A busca de projetos por título utiliza GET /projetos/?titulo=termo e filtragem no banco por proprietário e título. |
 | Feedback | Estados da lista de projetos, mensagens de erro de login e estados de processamento. |
 | Camadas | Módulos de usuários e projetos com controller, service e repository; separação parcial nos módulos de IA e mídia. |
 | Testes | Suítes backend/frontend e workflow de integração contínua descritos abaixo. |
 | Nuvem | Frontend e API no Render, PostgreSQL e Docker; endereços na seção de acesso. |
 | Histórico Git | [Histórico de commits da versão publicada](https://github.com/AugustoSussa/precut/commits/deploy/v6.1/). |
+
+## Verificação manual de edição e busca
+
+Na tela Meus projetos, crie dois projetos com títulos distintos, pesquise parte de um título, edite-o pelo ícone de lápis e confirme a persistência após recarregar. Limpe a busca para restaurar a lista. Pela API, confirme que títulos vazios são rejeitados e que outra conta não pode editar nem localizar projetos do primeiro usuário.
 
 ## Testes automatizados
 
