@@ -4,8 +4,8 @@ from . import repository
 from .erros import ProjetoNaoEncontrado, SemPermissao
 
 
-def listar(db: Session, usuario: Usuario):
-    return repository.listar(db, usuario.id)
+def listar(db: Session, usuario: Usuario, titulo: str | None = None):
+    return repository.listar(db, usuario.id, titulo)
 
 
 def criar(db: Session, usuario: Usuario, dados: dict):
@@ -24,3 +24,8 @@ def buscar_com_permissao(db: Session, usuario: Usuario, projeto_id: int):
 def apagar(db: Session, usuario: Usuario, projeto_id: int):
     projeto = buscar_com_permissao(db, usuario, projeto_id)
     repository.apagar(db, projeto)
+
+
+def editar(db: Session, usuario: Usuario, projeto_id: int, dados: dict):
+    projeto = buscar_com_permissao(db, usuario, projeto_id)
+    return repository.atualizar(db, projeto, dados)
