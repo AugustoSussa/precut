@@ -7,6 +7,7 @@ import {
   criarProjeto,
   getProjeto,
   apagarProjeto,
+  editarProjeto,
   type ProjetoListagem,
   type Projeto,
 } from '@/lib/api'
@@ -24,9 +25,9 @@ export class ErroDeProjeto extends Error {
 // ── Funções do service ────────────────────────────────────────────────────────
 // Cada função pega/salva dados e traduz qualquer falha em ErroDeProjeto.
 
-export async function listar(): Promise<ProjetoListagem[]> {
+export async function listar(titulo?: string): Promise<ProjetoListagem[]> {
   try {
-    return await listarProjetos()
+    return await (titulo ? listarProjetos(titulo) : listarProjetos())
   } catch (e: any) {
     if (e instanceof ErroDeProjeto) throw e
     // Sem token, token vencido etc. — redireciona quem chamou
@@ -71,4 +72,11 @@ export async function apagar(id: number): Promise<void> {
     if (e instanceof ErroDeProjeto) throw e
     throw new ErroDeProjeto(e.message || 'Não consegui apagar o projeto.')
   }
+}
+
+export async function editar(id: number, titulo: string): Promise<Projeto> {
+  const t = titulo.trim()
+  if (!t || t.length > 200) throw new ErroDeProjeto('Informe um título entre 1 e 200 caracteres.')
+  try { return await editarProjeto(id, t) }
+  catch (e: any) { throw new ErroDeProjeto(e.message || 'Não consegui editar o projeto.') }
 }
