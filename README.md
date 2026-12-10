@@ -64,6 +64,39 @@ Nas etapas iniciais do desenvolvimento foram utilizados Whisper local e Llama 3 
 
 ### Organização do repositório
 
+Estrutura resumida da versão V6.1 (arquivos principais):
+
+```text
+precut/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── database.py
+│   │   ├── seguranca.py
+│   │   ├── usuarios/  # models, schemas, controller, service, repository
+│   │   ├── projetos/  # models, schemas, controller, service, repository
+│   │   ├── videos/
+│   │   └── ia/
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── requirements-dev.txt
+│   └── .env.example
+├── frontend/
+│   ├── app/projetos/page.tsx
+│   ├── lib/
+│   │   ├── api.ts
+│   │   └── services/projeto_service.ts
+│   ├── tests/
+│   ├── vitest.config.ts
+│   ├── tsconfig.json
+│   ├── package.json
+│   └── Dockerfile
+├── .github/workflows/testes.yml
+├── DEPLOY_RENDER_V6_1.md
+└── README.md
+```
+
+
 - [frontend/](frontend/): interface web, componentes e integração com a API.
 - [backend/app/](backend/app/): módulos de usuários, projetos, vídeos e inteligência artificial.
 - [backend/tests/](backend/tests/): testes automatizados do backend.
@@ -141,6 +174,29 @@ Consulte [backend/.env.example](backend/.env.example) e [backend/.env.deploy.exa
 | Nuvem | Frontend e API no Render, PostgreSQL e Docker; endereços na seção de acesso. |
 | Histórico Git | [Histórico de commits da versão publicada](https://github.com/AugustoSussa/precut/commits/deploy/v6.1/). |
 
+## Demonstração da arquitetura e autenticação
+
+O fluxo de criação de projetos percorre:
+
+1. [Tela de projetos](frontend/app/projetos/page.tsx).
+2. [Service do frontend](frontend/lib/services/projeto_service.ts).
+3. [Cliente HTTP](frontend/lib/api.ts), com token Bearer.
+4. [Controller](backend/app/projetos/controller.py): POST /projetos/, validação do schema e usuário autenticado.
+5. [Service](backend/app/projetos/service.py): encaminha usuario.id ao repository.
+6. [Repository](backend/app/projetos/repository.py): cria o projeto com dono_id e confirma a transação.
+
+A função get_current_user em [seguranca.py](backend/app/seguranca.py) valida o JWT, extrai o identificador do campo sub e recupera o usuário no banco. O proprietário é definido pelo backend, sem necessidade de informar dono_id na requisição. A consulta individual, edição e exclusão verificam a propriedade no service.
+
+### Demonstração pelo Swagger
+
+Acesse [Swagger UI](https://precut-smdx.onrender.com/docs), autentique-se em Authorize e execute POST /projetos/ com:
+
+```json
+{"titulo": "Projeto de apresentação"}
+```
+
+O resultado esperado é HTTP 201. Abra a tela Meus projetos na mesma conta para verificar a persistência. A documentação Swagger é gerada pelo FastAPI e integra o serviço de backend, sem implantação separada.
+
 ## Verificação manual de edição e busca
 
 Na tela Meus projetos, crie dois projetos com títulos distintos, pesquise parte de um título, edite-o pelo ícone de lápis e confirme a persistência após recarregar. Limpe a busca para restaurar a lista. Pela API, confirme que títulos vazios são rejeitados e que outra conta não pode editar nem localizar projetos do primeiro usuário.
@@ -153,10 +209,12 @@ No ambiente Python do backend:
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest -q tests
+python -m pytest -v tests
 ```
 
-A suíte utiliza SQLite temporário e FastAPI TestClient. Abrange cadastro, aceite de privacidade, autenticação, criação, consulta, exclusão e isolamento entre proprietários de projetos, além de testes unitários de SRT, cortes e referências.
+Para reproduzir o ambiente de CI no PowerShell, antes de executar o pytest, configure `$env:DATABASE_URL="sqlite:///./testes-ci.sqlite3"` e `$env:SECRET_KEY="segredo-exclusivo-ci-precut-com-mais-de-32-caracteres"`. Utilize essas configurações apenas em um terminal de testes, nunca no serviço publicado.
+
+A suíte utiliza SQLite de teste e FastAPI TestClient. Abrange cadastro, aceite de privacidade, autenticação, criação, consulta, exclusão e isolamento entre proprietários de projetos, além de testes unitários de SRT, cortes e referências.
 
 ### Frontend
 
@@ -167,6 +225,8 @@ npm install --no-save --package-lock=false vitest@3.2.4 jsdom@26.1.0 @testing-li
 npx vitest run
 npm run build
 ```
+
+O equivalente ao teste de widget nesta aplicação React é o teste de componente. Os arquivos de teste e a configuração Vitest são excluídos da verificação de tipos do build de produção pelo tsconfig.json; o Vitest continua executando os testes separadamente.
 
 Os testes de componentes utilizam API simulada e cobrem validações de cadastro, erros de login e estados da listagem de projetos. O workflow [testes.yml](.github/workflows/testes.yml) executa as suítes e o build da aplicação. Consulte os [resultados do GitHub Actions](https://github.com/AugustoSussa/precut/actions) para verificar a execução correspondente ao commit avaliado.
 
